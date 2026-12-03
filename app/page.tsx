@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import initialData from "@/src/data/data.json";
 import Link from "next/link";
+import ImageImport from "./ImageImport";
 import {
   ShipType,
   MASTER_ORDER,
@@ -2334,6 +2335,25 @@ export default function Home() {
           </div>
         </div>
 
+        {selectedUser && <ImageImport key={selectedUser} user={selectedUser} names={SERIES_NAMES} apply={(entries) => {
+          const user = selectedUser;
+          const points = Object.fromEntries(entries.map(({series, pt}) => [series, pt]));
+          const tops = Object.fromEntries(entries.map(({series, top}) => [series, top]));
+          setSeriesPointsByUser((prev) => ({ ...prev, [user]: { ...prev[user], ...points } }));
+          setTopAuthByUser((prev) => ({ ...prev, [user]: { ...prev[user], ...tops } }));
+          const clearDrafts = (prev: Record<string, Record<string, string>>) => {
+            const draft = { ...prev[user] };
+            entries.forEach(({series}) => delete draft[series]);
+            return { ...prev, [user]: draft };
+          };
+          setSeriesDraftByUser(clearDrafts);
+          setTopAuthDraftByUser(clearDrafts);
+          entries.forEach(({series, pt, top}) => {
+            latestSeriesPointsRef.current[`${user}::${series}`] = pt;
+            scheduleSeriesSave(user, series, pt);
+            scheduleTopAuthSave(user, series, top);
+          });
+        }} />}
         {/* 合計 */}
         <div className="section-card" style={{ marginBottom: 12 }}>
           {!selectedUser ? (
@@ -2737,7 +2757,7 @@ export default function Home() {
           whiteSpace: "nowrap",
         }}
       >
-        v1.355
+        v1.4
 </div>
 
       <style jsx>{`

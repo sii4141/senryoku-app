@@ -34,12 +34,17 @@ function doGet() {
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
+  let deletionId = "";
 
   try {
-    lock.waitLock(30000);
-
     const body = JSON.parse((e.postData && e.postData.contents) || "{}");
     const action = String(body.action || "").trim();
+    if (action === "deleteUser") {
+      deletionId = Utilities.getUuid();
+      console.info("deleteUser " + deletionId + " ロック取得待ち");
+    }
+    lock.waitLock(30000);
+    if (deletionId) console.info("deleteUser " + deletionId + " ロック取得済み");
 
     if (action === "logAction") {
       return jsonOut_(logAction_(body));
@@ -57,7 +62,7 @@ function doPost(e) {
     }
 
     if (action === "deleteUser") {
-      return jsonOut_(deleteUserWithLog_(body));
+      return jsonOut_(deleteUserWithLog_(body, deletionId));
     }
 
     if (action === "upsertAccountInfo") {
@@ -111,6 +116,7 @@ function doPost(e) {
 
     return jsonOut_({ ok: false, error: "unknown action", action: action });
   } catch (err) {
+    if (deletionId) console.error("deleteUser " + deletionId + " " + String(err));
     return jsonOut_({
       ok: false,
       error: err && err.stack ? err.stack : String(err),
@@ -835,9 +841,22 @@ function clearAccountInfoUser_(userName) {
   if (row > 0) sheet.getRange(row, 1, 1, 3).clearContent();
 }
 
-function deleteUserWithLog_(body) {
+function deleteUserWithLog_(body, deletionId) {
   const userName = String(body.userName || "").trim();
-  const progress = { row: null, completed: "なし", stage: "入力確認" };
+  const progress = { row: null, completed: "なし", stage: "入力確認", id: deletionId };
+  try {
+    logAction_({
+      timestamp: Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy/MM/dd HH:mm:ss"),
+      userName: userName,
+      operation: "ユーザー削除（開始）",
+      detail: "処理ID: " + deletionId,
+      page: "home",
+      userAgent: body.userAgent || "",
+    });
+    SpreadsheetApp.flush();
+  } catch (error) {
+    console.error("deleteUser " + deletionId + " 開始ログの保存に失敗: " + String(error));
+  }
   let result;
   try {
     result = deleteUser_(userName, progress);
@@ -850,6 +869,7 @@ function deleteUserWithLog_(body) {
       userName: userName,
       operation: result.ok ? "ユーザー削除（成功）" : "ユーザー削除（失敗）",
       detail: [
+        "処理ID: " + deletionId,
         result.ok ? userName + " を削除" : result.error,
         "対象行: " + (progress.row || "未特定"),
         "最後に完了した工程: " + progress.completed,
@@ -869,6 +889,7 @@ function deleteUserWithLog_(body) {
 function deleteUser_(userName, progress) {
   function start(stage) {
     progress.stage = stage;
+    console.info("deleteUser " + progress.id + " 工程開始: " + stage);
   }
   function done() {
     progress.completed = progress.stage;
