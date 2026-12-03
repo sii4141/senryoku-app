@@ -71,6 +71,9 @@ export default function ImageImport({ user, names, apply }: { user: string; name
   return <section className="section-card" style={{ marginBottom: 12 }}>
     <details>
       <summary>画像からTOP・技術Ptを一括入力</summary>
+      <p style={{ color: "#c62828", fontWeight: 700 }}>
+        注意：「詳細モード」をOFFにした状態で写真を撮ってください。詳細モードは、設計図画面の右下で変更できます。
+      </p>
       <p>対象：{user}。画像はGoogle Geminiへ送信されます。所有状態は変更しません。</p>
       <p>全員合計で1日1,000枚まで（日本時間0時リセット）。1回10枚まで。読み取り失敗も送信枚数に含みます。</p>
       <div><input aria-label="画像を選択" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={busy} onChange={(e) => {
