@@ -37,14 +37,15 @@ export default function ImageImport({ user, names, apply }: { user: string; name
           const found: Row[] = data.rows.map((row: { name: string; top: number | null; pt: number | null }) => {
             const matches = names.filter((name) => normalize(name) === normalize(row.name));
             return { file: file.name, name: row.name, series: matches.length === 1 ? matches[0] : "",
-              top: row.top === null ? "" : String(row.top), pt: row.pt === null ? "" : String(row.pt), checked: false };
+              top: row.top === null ? "" : String(row.top), pt: row.pt === null ? "" : String(row.pt),
+              checked: matches.length === 1 && row.top != null && row.pt != null };
           });
           setRows((previous) => [...previous, ...found]);
         } catch (error) {
           errors.push(`${file.name}: ${error instanceof Error ? error.message : "読み取り失敗"}`);
         }
       }
-      setNotice(errors.length ? errors.join(" / ") : "読み取り完了。元画像と照合してから行を選択してください。");
+      setNotice(errors.length ? errors.join(" / ") : "読み取り完了。設計図・TOP・技術Ptが揃った行は選択済みです。反映前に元画像と照合してください。");
     } finally { setBusy(false); }
   }
   function save() {
