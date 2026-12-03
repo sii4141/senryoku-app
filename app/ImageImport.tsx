@@ -75,11 +75,9 @@ export default function ImageImport({ user, names, apply }: { user: string; name
         注意：「詳細モード」をOFFにした状態で写真を撮ってください。詳細モードは、設計図画面の右下で変更できます。
       </p>
       <figure style={{ margin: "12px 0" }}>
-        <figcaption>入力用の参考画像（タップで拡大）</figcaption>
-        <a href="/blueprint-example.png" target="_blank" rel="noopener noreferrer">
-          <img src="/blueprint-example.png" alt="詳細モードをOFFにした艦船設計図の一覧。艦名とその下の数字が見えるように撮影してください。" loading="lazy"
-            style={{ display: "block", width: "100%", maxWidth: 480, height: "auto", borderRadius: 8, marginTop: 6 }} />
-        </a>
+        <figcaption>入力用の参考画像</figcaption>
+        <img src="/blueprint-example.png" alt="詳細モードをOFFにした艦船設計図の一覧。艦名とその下の数字が見えるように撮影してください。" loading="lazy"
+          style={{ display: "block", width: "100%", maxWidth: 480, height: "auto", borderRadius: 8, marginTop: 6, pointerEvents: "none" }} />
       </figure>
       <p>対象：{user}。画像はGoogle Geminiへ送信されます。所有状態は変更しません。</p>
       <p>全員合計で1日1,000枚まで（日本時間0時リセット）。1回10枚まで。読み取り失敗も送信枚数に含みます。</p>
