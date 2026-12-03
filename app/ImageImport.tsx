@@ -7,13 +7,13 @@ const normalize = (s: string) => s.normalize("NFKC").replace(/[\s・-]/g, "");
 
 export default function ImageImport({ user, names, apply }: { user: string; names: string[]; apply: (rows: Entry[]) => void }) {
   const [files, setFiles] = useState<File[]>([]);
-  const [password, setPassword] = useState("");
+
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   async function read() {
-    if (busy || !password || !files.length || files.length > 10) return;
-    if (!confirm(`${files.length}枚をGoogleへ送信して読み取ります。API料金が発生する場合があります。続けますか？`)) return;
+    if (busy || !files.length || files.length > 10) return;
+    if (!confirm(`${files.length}枚をGoogleへ送信して読み取ります。`)) return;
     setBusy(true);
     setRows([]);
     const errors: string[] = [];
@@ -23,11 +23,11 @@ export default function ImageImport({ user, names, apply }: { user: string; name
         try {
           if (file.size > 4 * 1024 * 1024) throw new Error("4MBを超えています");
           const res = await fetch("/api/image-import", { method: "POST", headers: {
-            Authorization: "Bearer " + password, "Content-Type": file.type,
+            "Content-Type": file.type,
           }, body: file });
           const data = await res.json();
           if (!res.ok) {
-            if (res.status === 401 || res.status === 503) {
+            if (res.status === 429 || res.status === 503) {
               errors.push(data.error);
               break;
             }
@@ -35,7 +35,10 @@ export default function ImageImport({ user, names, apply }: { user: string; name
           }
           if (!data.rows.length) throw new Error("設計図を検出できませんでした");
           const found: Row[] = data.rows.map((row: { name: string; top: number | null; pt: number | null }) => {
-            const matches = names.filter((name) => normalize(name) === normalize(row.name));
+            const prefix = normalize(row.name).replace(/[.‥…]+$/u, "");
+            const exact = names.filter((name) => normalize(name) === prefix);
+            const matches = !prefix ? [] : exact.length ? exact :
+              names.filter((name) => normalize(name).startsWith(prefix));
             return { file: file.name, name: row.name, series: matches.length === 1 ? matches[0] : "",
               top: row.top === null ? "" : String(row.top), pt: row.pt === null ? "" : String(row.pt),
               checked: matches.length === 1 && row.top != null && row.pt != null };
@@ -69,12 +72,12 @@ export default function ImageImport({ user, names, apply }: { user: string; name
     <details>
       <summary>画像からTOP・技術Ptを一括入力</summary>
       <p>対象：{user}。画像はGoogle Geminiへ送信されます。所有状態は変更しません。</p>
-      <label>取り込み用パスワード <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} /></label>
+      <p>全員合計で1日1,000枚まで（日本時間0時リセット）。1回10枚まで。読み取り失敗も送信枚数に含みます。</p>
       <div><input aria-label="画像を選択" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={busy} onChange={(e) => {
         const next = Array.from(e.target.files || []);
         setFiles(next); setRows([]); setNotice(next.length > 10 ? "一度に選べる画像は10枚までです。" : "");
       }} /></div>
-      <button type="button" disabled={busy || !password || !files.length || files.length > 10} onClick={() => void read()}>{files.length}枚を読み取る</button>
+      <button type="button" disabled={busy || !files.length || files.length > 10} onClick={() => void read()}>{files.length}枚を読み取る</button>
       <p role="status">{notice}</p>
       {rows.map((row, i) => <fieldset key={i} style={{ minWidth: 0, marginBottom: 8 }} disabled={busy}>
         <legend style={{ overflowWrap: "anywhere" }}>{row.file}：{row.name || "艦名不明"}</legend>

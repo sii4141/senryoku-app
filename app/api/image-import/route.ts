@@ -1,16 +1,29 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-
-const hash = (value: string) => createHash("sha256").update(value).digest();
+async function reserveImage() {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) throw Error("Missing counter");
+  const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  const script = `
+    if tonumber(redis.call('GET',KEYS[1]) or '0') >= 1000 then return 0 end
+    redis.call('INCR',KEYS[1])
+    redis.call('EXPIRE',KEYS[1],172800)
+    return 1`;
+  const response = await fetch(url, {
+    method: "POST", cache: "no-store", signal: AbortSignal.timeout(5000),
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(["EVAL", script, 1, "senryoku:image:" + day]),
+  });
+  if (!response.ok) throw Error("Counter unavailable");
+  const { result } = await response.json();
+  if (result !== 0 && result !== 1) throw Error("Invalid counter response");
+  return result === 1;
+}
 const maxBytes = 4 * 1024 * 1024;
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
 export async function POST(req: Request) {
   const key = process.env.GEMINI_API_KEY;
-  const password = process.env.IMAGE_IMPORT_PASSWORD;
-  if (!key || !password) return fail("画像認識のサーバー設定が必要です。", 503);
-  if (!timingSafeEqual(hash(req.headers.get("authorization") || ""), hash("Bearer " + password))) {
-    return fail("画像取り込み用パスワードが違います。", 401);
-  }
+  if (!key) return fail("画像認識のサーバー設定が必要です。", 503);
   const mimeType = req.headers.get("content-type") || "";
   if (!["image/png", "image/jpeg", "image/webp"].includes(mimeType)) return fail("PNG・JPEG・WebPを選択してください。", 415);
   try {
@@ -29,6 +42,11 @@ export async function POST(req: Request) {
       chunks.push(value);
     }
     if (!size) return fail("画像がありません。", 400);
+    try {
+      if (!(await reserveImage())) return fail("本日の上限1,000枚に達しました。日本時間の午前0時以降にお試しください。", 429);
+    } catch {
+      return fail("送信枚数を確認できないため停止しました。Redisの接続設定をご確認ください。", 503);
+    }
     const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
