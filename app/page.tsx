@@ -1,4 +1,6 @@
 "use client";
+import TopSwitch from "./TopSwitch";
+import { topBonus } from "@/lib/ranking";
 // npm run dev
 // npm.cmd run dev
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -904,6 +906,7 @@ export default function Home() {
   }, [users, selectedUser]);
 
   // ✅ 分類ごとの合計Pt（シリーズPt合計 + 未使用Ptを加算）
+  const [includeTop,setIncludeTop] = useState(false);
   const totalsByClass = useMemo(() => {
     const totals: Record<string, number> = {};
 
@@ -935,6 +938,7 @@ export default function Home() {
       }
 
       totals[cls] += effectiveSeriesPoints[s] ?? 0;
+      if (includeTop) totals[cls] += topBonus(Number(topAuthDraftByUser[selectedUser]?.[s] ?? topAuthByUser[selectedUser]?.[s] ?? 0));
     }
 
     // ② 未使用Ptを各分類に加算（型安全）
@@ -953,7 +957,7 @@ export default function Home() {
 
 
     return totals;
-  }, [selectedUser, ownedList, effectiveSeriesPoints, effectiveUnusedPoints]);
+  }, [selectedUser, ownedList, effectiveSeriesPoints, effectiveUnusedPoints, includeTop, topAuthDraftByUser, topAuthByUser]);
 
   // ✅ 図鑑（MASTER_ORDER順）
   const catalog: OwnedItem[] = useMemo(() => {
@@ -2363,6 +2367,7 @@ export default function Home() {
               選択中：<b>{selectedUser}</b>
               <div style={{ marginTop: 8, fontSize: 13, color: "#111827" }}>
                 <b>分類ごとの合計Pt</b>（未使用Ptを加算 / 未分類は総合Pt）
+                <TopSwitch value={includeTop} change={setIncludeTop} />
               </div>
 
               <div style={{ marginTop: 6, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -2757,7 +2762,7 @@ export default function Home() {
           whiteSpace: "nowrap",
         }}
       >
-        v1.4241
+        v1.43
 </div>
 
       <style jsx>{`

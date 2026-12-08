@@ -22,10 +22,16 @@ type UnusedClass = (typeof UNUSED_CLASSES)[number];
 type SeriesPointsMap = Partial<Record<string, number>>;
 type UnusedPointsMap = Partial<Record<UnusedClass, number>>;
 
+// TOPレベル別の累計値。モデル数に関係なく設計図ごとに一度だけ加算。
+const TOP_BONUS = [0,0,0,0,0,0,20,45,75,110,150,196,248,306,370,440,520,610,710,825,950];
+
+export const topBonus = (level: number) => TOP_BONUS[level] ?? 0;
+
 export function calcTotalsByClass(
   ownedList: OwnedItem[],
   seriesPoints: SeriesPointsMap,
-  unusedPoints: UnusedPointsMap
+  unusedPoints: UnusedPointsMap,
+  topAuth?: SeriesPointsMap
 ) {
   const totals: Record<string, number> = {};
 
@@ -51,6 +57,7 @@ export function calcTotalsByClass(
     }
 
     totals[cls] += seriesPoints[s] ?? 0;
+    if (topAuth) totals[cls] += topBonus(topAuth[s] ?? 0);
   }
 
   for (const cls of UNUSED_CLASSES) {

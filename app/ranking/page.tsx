@@ -5,6 +5,8 @@ import initialData from "@/src/data/data.json";
 import { CLASS_ORDER } from "@/lib/ships";
 import { calcTotalsByClass } from "@/lib/ranking";
 import Link from "next/link";
+import TopSwitch from "../TopSwitch";
+import styles from "./ranking.module.css";
 
 type OwnedItem = { name: string; type: string };
 type UsersMap = Record<string, OwnedItem[]>;
@@ -45,6 +47,8 @@ const CLASS_COLOR: Record<string, string> = {
 };
 
 export default function RankingPage() {
+  const [includeTop, setIncludeTop] = useState(false);
+  const [tops, setTops] = useState<SeriesPointsByUserMap>({});
   const [users, setUsers] = useState<UsersMap>({});
   const [seriesPointsByUser, setSeriesPointsByUser] = useState<SeriesPointsByUserMap>({});
   const [unusedPointsByUser, setUnusedPointsByUser] = useState<UnusedPointsByUserMap>({});
@@ -58,6 +62,7 @@ export default function RankingPage() {
       setUsers(savedUsers ? JSON.parse(savedUsers) : ((initialData as any).users || {}));
       setSeriesPointsByUser(savedPts ? JSON.parse(savedPts) : {});
       setUnusedPointsByUser(savedUnused ? JSON.parse(savedUnused) : {});
+      setTops(JSON.parse(localStorage.getItem("senryoku_top_auth_by_user_local_v1") || "{}") ?? {});
     } catch {
       setUsers(((initialData as any).users || {}) as UsersMap);
       setSeriesPointsByUser({});
@@ -73,7 +78,7 @@ export default function RankingPage() {
         const ownedList = users[user] || [];
         const seriesPoints = seriesPointsByUser[user] || {};
         const unusedPoints = unusedPointsByUser[user] || {};
-        const totals = calcTotalsByClass(ownedList, seriesPoints, unusedPoints);
+        const totals = calcTotalsByClass(ownedList, seriesPoints, unusedPoints, includeTop ? tops[user] : undefined);
 
         return {
           user,
@@ -86,137 +91,30 @@ export default function RankingPage() {
     }
 
     return result;
-  }, [users, seriesPointsByUser, unusedPointsByUser]);
+  }, [users, seriesPointsByUser, unusedPointsByUser, tops, includeTop]);
 
-  return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#f3f4f6",
-        padding: 16,
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif',
-      }}
-    >
-      <div
-        style={{
-            width: "100%",
-            margin: 0,
-            padding: "0 12px",
-            boxSizing: "border-box",
-        }}
-       >
-        <h1 style={{ fontSize: 24, fontWeight: "bold", marginBottom: 16 }}>
-          分類別ランキング
-        </h1>
-        <div style={{ marginBottom: 12 }}>
-        <Link
-            href="/"
-            style={{
-            display: "inline-block",
-            padding: "10px 14px",
-            background: "#2563eb",
-            color: "white",
-            borderRadius: 10,
-            textDecoration: "none",
-            fontWeight: "bold",
-            }}
-        >
-            ポイント入力ページへ
-        </Link>
-        </div>
-        <div
-            style={{
-                display: "flex",
-                gap: 16,
-                overflowX: "auto",
-                overflowY: "hidden",
-                paddingBottom: 8,
-                paddingTop: 8,
-                 // ←これ
-            }}
-        >
-            
-          {CLASS_ORDER.map((cls) => {
-            const dark = ["巡洋戦艦", "支援艦", "戦艦", "総合Pt"].includes(cls);
-
-            return (
-              <section
-                key={cls}
-                style={{
-                    minWidth: 280,
-                    maxWidth: 280,
-                    flexShrink: 0,
-                    background: CLASS_COLOR[cls] || "#ffffff",
-                    borderRadius: 12,
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                    overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    background: CLASS_COLOR[cls] || "#e5e7eb",
-                    color: dark ? "white" : "black",
-                    padding: "10px 14px",
-                    fontWeight: "bold",
-                    fontSize: 18,
-                  }}
-                >
-                  {cls} ランキング
-                </div>
-
-                <div style={{ padding: 12 }}>
-                    {rankingByClass[cls]
-                    ?.slice(0, 20)
-                    .map((row, index) => {
-                    let bgColor = "transparent";
-                    let textColor = "black";
-
-                    // 背景色（そのまま）
-                    if (index === 0) {
-                    bgColor = "#ffff00";
-                    } else if (index === 1) {
-                    bgColor = "#b7b7b7";
-                    } else if (index === 2) {
-                    bgColor = "#b45f06";
-                    }
-
-                    // 文字色
-                    if (index === 0) {
-                    textColor = "#ff0000"; // 1位
-                    } else if (cls === "総合Pt" && index >= 3) {
-                    textColor = "white";   // ←ここが今回の条件
-                    }
-
-                        return (
-                        <div
-                            key={`${cls}_${row.user}`}
-                            style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            padding: "10px 8px",
-                            borderBottom: "1px solid #f3f4f6",
-                            background: bgColor,
-                            color: textColor,
-                            fontWeight: index < 3 ? "bold" : "normal",
-                            }}
-                        >
-                            <Link
-                              href={`/user/${encodeURIComponent(row.user)}`}
-                              style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}
-                            >
-                              {index + 1}位 {row.user}
-                            </Link>
-                            <div>{row.pt}</div>
-                        </div>
-                        );
-                    })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      </div>
-    </main>
-  );
+  const [category,setCategory] = useState("すべて");
+  const classes = ["総合Pt", ...CLASS_ORDER.filter(c => c !== "総合Pt")];
+  return <main className={styles.page}>
+    <header className={styles.hero}>
+      <Link href="/">← メイン画面</Link>
+      <h1>ポイントランキング</h1>
+      <span>登録 {Object.keys(users).length} 人　／　各分類 上位20人</span>
+    </header>
+    <TopSwitch value={includeTop} change={setIncludeTop}/>
+    <nav className={styles.filters} aria-label="表示する分類">
+      {["すべて",...classes].map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c}</button>)}
+    </nav>
+    <div className={styles.grid}>
+      {classes.filter(c=>category==="すべて"||category===c).map(c=><section key={c} className={styles.card}>
+        <h2 style={{borderLeftColor:CLASS_COLOR[c]}}>{c}<small>{includeTop?"TOP認証込み":"通常"}</small></h2>
+        {!rankingByClass[c]?.length && <p>表示できるデータがありません。</p>}
+        {rankingByClass[c]?.slice(0,20).map(({user,pt},i)=>
+          <Link className={styles.row} key={user} href={`/user/${encodeURIComponent(user)}`}>
+            <b>{i+1}</b><span>{user}</span><strong>{pt.toLocaleString("ja-JP")} <small>Pt</small></strong>
+            <i aria-hidden="true"><em style={{background:CLASS_COLOR[c],width:Math.max(0,100*pt/Math.max(1,rankingByClass[c][0].pt))+"%"}}/></i>
+          </Link>)}
+      </section>)}
+    </div>
+  </main>;
 }

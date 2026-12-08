@@ -1,4 +1,5 @@
 "use client";
+import TopSwitch from "../../TopSwitch";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -208,7 +209,8 @@ export default function UserDetailPage() {
     (sum, cls) => sum + (unusedPoints[cls] ?? 0),
     0
   );
-  const totalsByClass = calcTotalsByClass(ownedList, seriesPoints, unusedPoints);
+  const [includeTop,setIncludeTop] = useState(false);
+  const totalsByClass = calcTotalsByClass(ownedList, seriesPoints, unusedPoints, includeTop ? topAuth : undefined);
   const grandTotal = totalsByClass["総合Pt"] ?? seriesTotal + unusedTotal;
 
   const classRows = CLASS_ORDER.filter((cls) => cls !== "総合Pt").map((cls) => {
@@ -246,6 +248,7 @@ export default function UserDetailPage() {
           </section>
         ) : (
           <>
+            <TopSwitch value={includeTop} change={setIncludeTop} />
             <section
               style={{
                 display: "grid",
@@ -255,7 +258,7 @@ export default function UserDetailPage() {
               }}
             >
               <SummaryCard label="総合Pt" value={grandTotal} />
-              <SummaryCard label="設計図Pt合計" value={seriesTotal} />
+              <SummaryCard label={includeTop ? "設計図Pt合計（TOP込み）" : "設計図Pt合計"} value={includeTop ? grandTotal-unusedTotal : seriesTotal} />
               <SummaryCard label="未使用Pt合計" value={unusedTotal} />
               <SummaryCard label="所持設計図シリーズ" value={visibleSeriesRows.length} suffix="種類" />
             </section>
