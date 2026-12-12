@@ -333,6 +333,8 @@ a:active {
 
 .point-grid,
 .owned-list {
+  --class-heading-height: 48px;
+  --class-sticky-top: -8px;
   scrollbar-gutter: stable;
 }
 
@@ -374,8 +376,10 @@ a:active {
 }
 
 .ownership-class-header {
+  box-sizing: border-box;
+  height: var(--class-heading-height);
   position: sticky;
-  top: -8px;
+  top: var(--class-sticky-top);
   z-index: 20;
   box-shadow: 0 4px 10px rgba(7, 17, 31, 0.12);
 }
@@ -411,6 +415,13 @@ a:active {
 
 .ownership-series-header.is-capital {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.ownership-series-header.is-capital[data-expanded="true"] {
+  position: sticky;
+  top: calc(var(--class-heading-height) + var(--class-sticky-top));
+  z-index: 10;
+  box-shadow: 0 3px 8px rgba(7, 17, 31, 0.14);
 }
 
 .ownership-series-header.is-capital .ownership-series-controls {

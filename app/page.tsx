@@ -247,6 +247,7 @@ function OwnershipSeriesHeader({
   return (
     <div
       className={`ownership-series-header${isCapital ? " is-capital" : ""}`}
+      data-expanded={expanded}
       style={style}
     >
       <button
@@ -2762,7 +2763,7 @@ export default function Home() {
           whiteSpace: "nowrap",
         }}
       >
-        v1.43
+        v1.431
 </div>
 
       <style jsx>{`
