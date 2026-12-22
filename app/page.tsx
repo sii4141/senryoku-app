@@ -2763,7 +2763,7 @@ export default function Home() {
           whiteSpace: "nowrap",
         }}
       >
-        v1.431
+        v1.44
 </div>
 
       <style jsx>{`
